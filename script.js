@@ -278,12 +278,11 @@
         'Postboda en playas de Algarrobo disponible',
         'Descuentos por contratar múltiples servicios',
         'Flexibilidad total - arma tu pack personalizado',
-        'Servicios hasta las 2:00 AM',
-        'Un solo matrimonio por fecha (atención 100% dedicada)'
+        'Servicios hasta las 2:00 AM'
       ],
       
       urgencia: [
-        'Solo aceptamos 1 matrimonio por fecha',
+        'Te recomendamos reservar tu fecha con anticipación',
         'Las fechas de 2026 se están reservando rápido',
         'Cada día más parejas consultan disponibilidad'
       ]
