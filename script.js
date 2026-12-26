@@ -1187,7 +1187,7 @@
         this.addBotMessage(
           `${this.lead.name}, te entiendo al 100%. Es una decisión importante.\n\n` +
           `Solo quiero ser honesto contigo:\n\n` +
-          `Cada día más fechas se van reservando. Solo esta semana ya reservamos 2 fechas para 2026.\n\n` +
+          `Cada día más fechas se van reservando.\n\n` +
           `Una vez reservada, ya NO está disponible.\n\n` +
           `No quiero presionarte, pero sí quiero que tengas la opción de elegir.\n\n` +
           `¿Qué tal si al menos verifico AHORA si tu fecha está libre? Así sabes si puedes decidir con calma.\n\n` +
