@@ -977,23 +977,16 @@
     // ============================================
     
     checkAvailability() {
-      this.addBotMessage(
-        `Perfecto ${this.lead.name}, estoy verificando disponibilidad para ${this.lead.weddingDate}...\n\n` +
-        `⏳ (dame 2 segundos)`
-      );
-      
       setTimeout(() => {
         this.addBotMessage(
-          `✅ ¡EXCELENTE NOTICIA!\n\n` +
-          `La fecha ${this.lead.weddingDate} aparece disponible en nuestro sistema.\n\n` +
+          `${this.lead.name}, para confirmar si tu fecha está disponible, escríbenos por WhatsApp y te respondemos.\n\n` +
           `⚠️ IMPORTANTE: ${this.knowledge.urgencia[1]}\n\n` +
           `El que reserva PRIMERO (y confirma el pago), se queda con la fecha.\n\n` +
-          `📱 **Para confirmar disponibilidad 100% y reservar:**\n\n` +
-          `Escríbenos por WhatsApp al **+56 9 4066 2286** indicando:\n` +
+          `📱 WhatsApp **+56 9 4066 2286**, indicando:\n` +
           `• Tu nombre: ${this.lead.name}\n` +
           `• Fecha: ${this.lead.weddingDate}\n` +
           `• Servicios de interés\n\n` +
-          `Te confirmamos al instante si está libre y te damos el OK para pagar.\n\n` +
+          `Te confirmamos si está libre y te damos el OK para pagar.\n\n` +
           `💰 La reserva es de $90.000 (sea un servicio o varios)\n\n` +
           `¿Quieres que te explique las opciones de pago ahora?`
         );
@@ -1005,7 +998,7 @@
         this.quick.style.display = 'flex';
         
         this.lead.temperature = 'burning';
-      }, 2000);
+      }, 400);
     },
     
     sendPaymentLink() {
