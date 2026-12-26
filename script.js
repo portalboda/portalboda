@@ -283,7 +283,7 @@
       
       urgencia: [
         'Te recomendamos reservar tu fecha con anticipación',
-        'Las fechas de 2026 se están reservando rápido',
+        'Las fechas de 2027 se están reservando rápido',
         'Cada día más parejas consultan disponibilidad'
       ]
     },
