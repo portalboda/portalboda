@@ -100,7 +100,6 @@
       servicios: {
         fotografia: {
           nombre: 'Fotografía de Matrimonio',
-          precio: 650000,
           descripcion: 'Desde los preparativos de la novia hasta la fiesta',
           horario: 'Hasta las 2:00 AM',
           entrega: '30-40 días hábiles aprox',
@@ -116,7 +115,6 @@
         
         video: {
           nombre: 'Video Profesional con Drone',
-          precio: 789000,
           descripcion: 'Video cinematográfico con estabilizador de imagen',
           incluye: [
             'Video resumen de 35 min aprox',
@@ -132,15 +130,12 @@
         
         civil: {
           nombre: 'Fotografía Civil + Sesión Fotográfica',
-          precio_normal: 129000,
-          precio_con_servicios: 99000,
           duracion: '2 horas',
-          condicion: 'Si contratas servicios adicionales (espejo, cabina, 360) y haces reserva de $90.000, el civil queda en $99.000'
+          condicion: 'Si contratas servicios adicionales (espejo, cabina, 360) y haces reserva de $90.000, el civil queda con valor preferente'
         },
         
         espejo: {
           nombre: 'Espejo Mágico',
-          precio: 220000,
           duracion: '2 horas',
           incluye: [
             'Espejo interactivo',
@@ -153,7 +148,6 @@
         
         cabina: {
           nombre: 'Cabina Fotográfica',
-          precio: 210000,
           duracion: '2 horas',
           incluye: [
             'Cabina profesional',
@@ -166,7 +160,6 @@
         
         camara360: {
           nombre: 'Cámara 360°',
-          precio: 210000,
           duracion: '2 horas',
           descripcion: 'Videos con efectos y musicalizados',
           ubicacion: 'Puede ir en el cóctel o en la fiesta',
@@ -181,7 +174,6 @@
         
         glitterbar: {
           nombre: 'Glitter Bar',
-          precio: 189000,
           duracion: '2 horas',
           capacidad: 'Hasta 100 invitados',
           incluye: [
@@ -196,7 +188,6 @@
         
         zonagamer: {
           nombre: 'Zona Gamer Kids',
-          precio: 229000,
           duracion: 'A partir de 3 horas',
           descripcion: 'Espacio delimitado solo para niños',
           incluye: [
@@ -244,14 +235,12 @@
         },
         
         hora_extra: {
-          precio: 70000,
           condicion: 'Por servicio, por hora',
           pago: 'Se debe pagar en el momento',
           nota: 'Después de las 2:00 AM'
         },
         
         book_premium: {
-          precio: 129000,
           descripcion: 'Book fotográfico premium (diferente al librito del espejo mágico)',
           nota: 'Puede crearse aparte fuera del pack'
         },
@@ -739,24 +728,24 @@
       const s = this.knowledge.servicios;
       this.addBotMessage(
         `${this.lead.name}, estos son todos nuestros servicios:\n\n` +
-        `📸 **Fotografía de Matrimonio** - $650.000 + IVA\n` +
+        `📸 **Fotografía de Matrimonio**\n` +
         `   Desde preparativos hasta las 2:00 AM\n\n` +
-        `🎥 **Video Profesional + Drone** - $789.000 + IVA\n` +
+        `🎥 **Video Profesional + Drone**\n` +
         `   Video resumen + reel para redes (conversable)\n\n` +
-        `📸 **Civil + Sesión** - $129.000 + IVA (2 hrs)\n` +
-        `   $99.000 + IVA si contratas más servicios\n\n` +
-        `✨ **Espejo Mágico** - $220.000 + IVA (2 hrs)\n` +
+        `📸 **Civil + Sesión** (2 hrs)\n` +
+        `   Valor preferente si contratas más servicios\n\n` +
+        `✨ **Espejo Mágico** (2 hrs)\n` +
         `   Libro de recuerdos entregado esa noche\n\n` +
-        `📷 **Cabina Fotográfica** - $210.000 + IVA (2 hrs)\n\n` +
-        `🎬 **Cámara 360°** - $210.000 + IVA (2 hrs)\n` +
+        `📷 **Cabina Fotográfica** (2 hrs)\n\n` +
+        `🎬 **Cámara 360°** (2 hrs)\n` +
         `   Videos descargables al instante\n\n` +
-        `💫 **Glitter Bar** - $189.000 + IVA (2 hrs)\n` +
+        `💫 **Glitter Bar** (2 hrs)\n` +
         `   Con maquilladora para 100 invitados\n\n` +
-        `🎮 **Zona Gamer Kids** - $229.000 + IVA (desde 3 hrs)\n` +
+        `🎮 **Zona Gamer Kids** (desde 3 hrs)\n` +
         `   2 PlayStation + pantallas de 55"\n\n` +
         `🏖️ **Postboda en Algarrobo**\n` +
         `   Puede contratarse por separado\n\n` +
-        `💡 ¿Te interesa alguno en particular?`
+        `💡 ¿Cuál te gustaría cotizar?`
       );
       
       this.quick.innerHTML = `
@@ -770,7 +759,7 @@
     explainFotografia() {
       const s = this.knowledge.servicios.fotografia;
       this.addBotMessage(
-        `📸 **Fotografía de Matrimonio** - $${s.precio.toLocaleString()} + IVA\n\n` +
+        `📸 **Fotografía de Matrimonio**\n\n` +
         `${s.descripcion}\n\n` +
         `Incluye:\n` +
         s.incluye.map(i => `✓ ${i}`).join('\n') +
@@ -783,7 +772,7 @@
     explainVideo() {
       const s = this.knowledge.servicios.video;
       this.addBotMessage(
-        `🎥 **Video Profesional con Drone** - $${s.precio.toLocaleString()} + IVA\n\n` +
+        `🎥 **Video Profesional con Drone**\n\n` +
         `${s.descripcion}\n\n` +
         `Incluye:\n` +
         s.incluye.map(i => `✓ ${i}`).join('\n') +
@@ -797,7 +786,7 @@
     explainEspejo() {
       const s = this.knowledge.servicios.espejo;
       this.addBotMessage(
-        `✨ **Espejo Mágico** - $${s.precio.toLocaleString()} + IVA\n\n` +
+        `✨ **Espejo Mágico**\n\n` +
         `Duración: ${s.duracion}\n\n` +
         `Incluye:\n` +
         s.incluye.map(i => `✓ ${i}`).join('\n') +
@@ -810,7 +799,7 @@
     explainCabina() {
       const s = this.knowledge.servicios.cabina;
       this.addBotMessage(
-        `📷 **Cabina Fotográfica** - $${s.precio.toLocaleString()} + IVA\n\n` +
+        `📷 **Cabina Fotográfica**\n\n` +
         `Duración: ${s.duracion}\n\n` +
         `Incluye:\n` +
         s.incluye.map(i => `✓ ${i}`).join('\n') +
@@ -821,7 +810,7 @@
     explainCamara360() {
       const s = this.knowledge.servicios.camara360;
       this.addBotMessage(
-        `🎬 **Cámara 360°** - $${s.precio.toLocaleString()} + IVA\n\n` +
+        `🎬 **Cámara 360°**\n\n` +
         `Duración: ${s.duracion}\n\n` +
         `${s.descripcion}\n\n` +
         `📍 ${s.ubicacion}\n\n` +
@@ -835,7 +824,7 @@
     explainGlitter() {
       const s = this.knowledge.servicios.glitterbar;
       this.addBotMessage(
-        `💫 **Glitter Bar** - $${s.precio.toLocaleString()} + IVA\n\n` +
+        `💫 **Glitter Bar**\n\n` +
         `Duración: ${s.duracion}\n` +
         `Capacidad: ${s.capacidad}\n\n` +
         `Incluye:\n` +
@@ -848,7 +837,7 @@
     explainZonaGamer() {
       const s = this.knowledge.servicios.zonagamer;
       this.addBotMessage(
-        `🎮 **Zona Gamer Kids** - $${s.precio.toLocaleString()} + IVA\n\n` +
+        `🎮 **Zona Gamer Kids**\n\n` +
         `Duración: ${s.duracion}\n\n` +
         `${s.descripcion}\n\n` +
         `Incluye:\n` +
@@ -875,11 +864,9 @@
       const s = this.knowledge.servicios.civil;
       this.addBotMessage(
         `💍 **Fotografía Civil + Sesión Fotográfica**\n\n` +
-        `Precio normal: $${s.precio_normal.toLocaleString()} + IVA\n` +
         `Duración: ${s.duracion}\n\n` +
         `✨ OFERTA ESPECIAL:\n` +
-        `Si contratas servicios adicionales (espejo, cabina, 360) y haces la reserva de $90.000, el civil queda en:\n\n` +
-        `🎉 $${s.precio_con_servicios.toLocaleString()} + IVA\n\n` +
+        `Si contratas servicios adicionales (espejo, cabina, 360) y haces la reserva de $90.000, el civil queda con un valor preferente 🎉\n\n` +
         `¿Te interesa el civil junto con otros servicios?`
       );
     },
@@ -907,7 +894,7 @@
       
       this.quick.innerHTML = `
         <button onclick="salesBot.getRecommendation()">Sí, armemos un pack</button>
-        <button onclick="salesBot.explainPricing()">Ver precios detallados</button>
+        <button onclick="salesBot.explainPricing()">Ver reserva y formas de pago</button>
       `;
       this.quick.style.display = 'flex';
     },
@@ -928,10 +915,10 @@
     
     explainPricing() {
       this.addBotMessage(
-        `${this.lead.name}, te explico el sistema de precios:\n\n` +
+        `${this.lead.name}, preparamos una cotización según tu fecha, lugar y servicios. Así funciona:\n\n` +
         `💵 **RESERVA:** $90.000\n` +
         `   (Para uno o varios servicios)\n\n` +
-        `⏰ **HORA EXTRA:** $70.000 + IVA por servicio\n` +
+        `⏰ **HORA EXTRA:** se cotiza por servicio\n` +
         `   (Después de las 2:00 AM, pago en el momento)\n\n` +
         `📦 **ENTREGA:**\n` +
         `   Foto/Video: 30-40 días hábiles\n` +
