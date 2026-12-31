@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reel Auto — Montaje automático</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><b>Reel Auto</b><span>montaje automático</span></div>
+  <a class="btn small" href="index.html">Editor manual</a>
+</header>
+<main class="photos">
+  <aside class="col">
+    <div class="card">
+      <h2>1 · Material</h2>
+      <label>Videos (todas las cámaras y tomas)<input id="videos" type="file" accept="video/*" multiple></label>
+      <label>Música (opcional)<input id="music" type="file" accept="audio/*"></label>
+      <label>Duración del reel<select id="len"><option value="15">15 s</option><option value="30" selected>30 s</option><option value="60">60 s</option></select></label>
+      <label>Ritmo<select id="pace"><option value="1.5">Dinámico</option><option value="2.5" selected>Equilibrado</option><option value="4">Pausado</option></select></label>
+      <button id="btnMake" class="btn primary wide" type="button" disabled>Montar mi reel</button>
+      <p id="msg" class="muted small-t" role="status">Sube tus videos. El material no sale de tu equipo.</p>
+    </div>
+    <div class="card" id="brandCard">
+      <h2>Sello</h2>
+      <label>Título<input id="brandNames" type="text" maxlength="40"></label>
+      <label>Fecha o lugar<input id="brandDate" type="text" maxlength="40"></label>
+      <label class="chk"><input id="brandLogo" type="checkbox" checked> Logo PortalBoda</label>
+    </div>
+    <div class="card">
+      <h2>Cerebro</h2>
+      <p id="brainInfo" class="muted small-t"></p>
+      <button id="btnBrainSave" class="btn small" type="button">Guardar copia</button>
+      <button id="btnBrainLoad" class="btn small" type="button">Cargar copia</button>
+      <button id="btnBrainReset" class="btn small" type="button">Olvidar todo</button>
+      <input id="brainFile" type="file" accept="application/json" hidden>
+    </div>
+    <div class="card">
+      <h2>3 · Exportar</h2>
+      <button id="btnExport" class="btn primary wide" type="button" disabled>Renderizar reel</button>
+      <button id="btnCancel" class="btn wide" type="button" hidden>Cancelar</button>
+      <div id="expProg" class="prog" hidden><i id="expBar"></i></div>
+      <div id="result" class="result" hidden></div>
+    </div>
+  </aside>
+  <section class="col">
+    <div class="stage"><canvas id="preview" width="540" height="960"></canvas></div>
+    <div class="transport"><button id="btnPlay" class="btn primary" type="button" disabled>▶ Reproducir</button><span id="timeLbl" class="mono">0 s</span></div>
+    <div class="card"><h2>2 · Cortes elegidos</h2><div id="cuts" class="cuts"><p class="muted small-t">Aún no hay montaje.</p></div></div>
+  </section>
+</main>
+<script src="common.js"></script>
+<script src="cerebro.js"></script>
+<script src="auto.js"></script>
+</body>
+</html>

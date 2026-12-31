@@ -56,5 +56,12 @@ const PB = (() => {
     return ext;
   }
 
-  return { bindBrand, drawBrand, pickMime, addResult };
+  /* Golpes de la música: subidas bruscas de energía. */
+  function beats(buf) {
+    const d = buf.getChannelData(0), n = Math.round(buf.sampleRate * 0.05), e = [];
+    for (let i = 0; i + n <= d.length; i += n) { let s = 0; for (let k = i; k < i + n; k += 4) s += d[k] * d[k]; e.push(Math.sqrt(s / (n / 4))); }
+    return e.map((v, i) => ({ t: i * 0.05, f: Math.max(0, v - (e[i - 1] || 0)) }));
+  }
+
+  return { bindBrand, drawBrand, pickMime, addResult, beats };
 })();

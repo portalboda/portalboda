@@ -20,15 +20,8 @@ function draw(x, W, H, t) {
 }
 const show = () => { if (!S.run) draw(pctx, cvs.width, cvs.height, 0); };
 
-/* Golpes de la música: subidas bruscas de energía. */
-function beats(buf) {
-  const d = buf.getChannelData(0), n = Math.round(buf.sampleRate * 0.05), e = [];
-  for (let i = 0; i + n <= d.length; i += n) { let s = 0; for (let k = i; k < i + n; k += 4) s += d[k] * d[k]; e.push(Math.sqrt(s / (n / 4))); }
-  return e.map((v, i) => ({ t: i * 0.05, f: Math.max(0, v - (e[i - 1] || 0)) }));
-}
-
 function plan() {
-  const pace = +$('#pace').value, onsets = S.music ? beats(S.music) : [];
+  const pace = +$('#pace').value, onsets = S.music ? PB.beats(S.music) : [];
   S.cuts = [0];
   for (let i = 0; i < S.imgs.length; i++) {
     const prev = S.cuts[i], target = prev + pace;
