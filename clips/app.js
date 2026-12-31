@@ -29,6 +29,7 @@ fileIn.onchange = () => { if (fileIn.files[0]) loadBlob(fileIn.files[0], fileIn.
 ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
 drop.addEventListener('drop', e => { const f = e.dataTransfer.files[0]; if (f) loadBlob(f, f.name); });
 $('#btnNew').onclick = () => {
+  if (S.busy || S.exporting) { toast('Espera a que termine el proceso actual'); return; }
   pause(); $('#work').hidden = true; $('#load').hidden = false; step(1); $('#loadMsg').textContent = '';
 };
 
@@ -197,6 +198,7 @@ function newClip(start, end, score, tags) {
            hook: '', hookOn: true, bar: true, captions: [], capStyle: 'viral', capPos: 'low', capSize: 56 };
 }
 $('#btnManual').onclick = () => {
+  if (S.busy || S.exporting) return;
   const L = +$('#selDur').value, t = clamp(video.currentTime || 0, 0, Math.max(0, S.dur - 1));
   const c = newClip(t, Math.min(S.dur, t + L), 0, ['manual']);
   S.clips.push(c); thumb(c.start + 0.5).then(d => { c.thumb = d; renderMoments(); selectClip(c.id); }); step(3);
@@ -212,8 +214,8 @@ function renderMoments() {
       <div class="tm">Clip ${i + 1} · ${fmt(c.start)} → ${fmt(c.end)} (${Math.round(c.end - c.start)} s)</div>
       <div class="tg">${c.tags.join(' · ')}</div></div>
       <button class="x" type="button" title="Eliminar clip" aria-label="Eliminar clip">×</button>`;
-    el.onclick = ev => { if (ev.target.closest('.x')) { deleteClip(c.id); } else selectClip(c.id); };
-    el.onkeydown = ev => { if (ev.key === 'Enter') selectClip(c.id); };
+    el.onclick = ev => { if (S.busy || S.exporting) { toast('Espera a que termine el proceso actual'); return; } if (ev.target.closest('.x')) deleteClip(c.id); else selectClip(c.id); };
+    el.onkeydown = ev => { if (ev.key === 'Enter' && ev.target === el && !S.busy && !S.exporting) selectClip(c.id); };
     box.appendChild(el);
   });
 }
@@ -231,9 +233,9 @@ function selectClip(id) {
 const ctl = id => $('#' + id);
 function setEditorEnabled(on) {
   $('#stageHint').hidden = on;
-  ['btnPlay', 'btnRestart', 'seek', 'btnExport'].forEach(i => ctl(i).disabled = !on);
+  ['btnPlay', 'btnRestart', 'seek', 'btnExport', 'btnExportAll'].forEach(i => ctl(i).disabled = !on);
   document.querySelectorAll('#editor input,#editor select,#editor textarea,#editor button').forEach(el => {
-    if (el.id === 'btnCancel' || el.id === 'btnExport') return; el.disabled = !on;
+    if (el.id === 'btnCancel' || el.id === 'btnExport' || el.id === 'btnExportAll' || el.closest('#brandCard')) return; el.disabled = !on;
   });
 }
 function syncUI() {
@@ -366,7 +368,9 @@ function drawCaption(x, W, H, t, c) {
   const ws = words.map(w => upper ? w.toUpperCase() : w), space = fs * 0.28, lh = fs * 1.2;
   const lines = wrap(x, ws, W * 0.86, space), th = lines.length * lh;
   const top = c.capPos === 'top' ? H * 0.16 : c.capPos === 'mid' ? (H - th) / 2 : H * 0.72 - th / 2;
-  const act = Math.min(words.length - 1, Math.floor((t - cap.start) / (cap.end - cap.start) * words.length));
+  const act = cap.times && cap.times.length === words.length
+    ? Math.max(0, cap.times.filter(s => s <= t).length - 1)
+    : Math.min(words.length - 1, Math.floor((t - cap.start) / (cap.end - cap.start) * words.length));
   lines.forEach((ln, li) => {
     const lw = ln.reduce((a, b) => a + b.tw, 0) + space * (ln.length - 1), y = top + li * lh + lh / 2;
     let px = (W - lw) / 2;
@@ -393,7 +397,7 @@ function drawHook(x, W, H, t, c) {
   x.globalAlpha = 1;
 }
 function drawFrame(x, W, H, t, c) {
-  drawCover(x, W, H, c); drawHook(x, W, H, t, c); drawCaption(x, W, H, t, c);
+  drawCover(x, W, H, c); drawHook(x, W, H, t, c); drawCaption(x, W, H, t, c); PB.drawBrand(x, W, H);
   if (c.bar) { x.fillStyle = COL.verm; x.fillRect(0, H - Math.max(4, W * .012), W * clamp((t - c.start) / (c.end - c.start), 0, 1), Math.max(4, W * .012)); }
 }
 (function loop() {
@@ -407,27 +411,20 @@ function drawFrame(x, W, H, t, c) {
 })();
 
 /* ---------- 4. EXPORTAR ---------- */
-function pickMime() {
-  const opts = ['video/mp4;codecs=avc1.42E01E,mp4a.40.2', 'video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm'];
-  return opts.find(m => window.MediaRecorder && MediaRecorder.isTypeSupported(m)) || '';
-}
 ctl('btnCancel').onclick = () => { S.cancel = true; };
-ctl('btnExport').onclick = async () => {
-  const c = S.cur; if (!c || S.exporting || S.busy) return;
-  if (!window.MediaRecorder) { toast('Tu navegador no soporta exportación. Usa Chrome, Edge o Firefox.'); return; }
-  const mime = pickMime(), W = +ctl('selRes').value, H = Math.round(W * 16 / 9), ext = mime.startsWith('video/mp4') ? 'mp4' : 'webm';
-  pause(); ensureAudio(); S.exporting = true; S.cancel = false; step(4);
-  ctl('btnExport').hidden = true; ctl('btnCancel').hidden = false; ctl('expProg').hidden = false; ctl('result').hidden = true;
-  const msg = ctl('expMsg'), bar = ctl('expBar'); bar.style.width = '0%'; msg.textContent = 'Preparando…';
+
+/* Graba un clip en tiempo real y devuelve el video. */
+async function recordClip(c, W) {
+  const H = Math.round(W * 16 / 9), mime = PB.pickMime(), bar = ctl('expBar'), dur = c.end - c.start;
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const x = cv.getContext('2d');
   const stream = cv.captureStream(30); S.dest.stream.getAudioTracks().forEach(t => stream.addTrack(t));
   const rec = new MediaRecorder(stream, { mimeType: mime || undefined, videoBitsPerSecond: W >= 1080 ? 8e6 : 5e6, audioBitsPerSecond: 128e3 });
   const chunks = []; rec.ondataavailable = e => { if (e.data.size) chunks.push(e.data); };
   const stopped = new Promise(r => rec.onstop = r);
-  const dur = c.end - c.start;
+  bar.style.width = '0%';
   try {
     await seekTo(c.start); S.gain.gain.value = 0; drawFrame(x, W, H, c.start, c);
-    rec.start(250); await video.play(); msg.textContent = 'Grabando… mantén esta pestaña visible.';
+    rec.start(250); await video.play();
     await new Promise(done => {
       const tick = () => {
         const t = video.currentTime;
@@ -438,19 +435,91 @@ ctl('btnExport').onclick = async () => {
       };
       requestAnimationFrame(tick);
     });
-  } catch (err) { S.cancel = true; msg.textContent = 'Error: ' + err.message; }
-  video.pause(); S.gain.gain.value = 1;
-  if (rec.state !== 'inactive') rec.stop(); await stopped;
-  S.exporting = false; ctl('btnExport').hidden = false; ctl('btnCancel').hidden = true; ctl('expProg').hidden = true;
-  if (S.cancel || !chunks.length) { msg.textContent = S.cancel && msg.textContent.startsWith('Error') ? msg.textContent : 'Exportación cancelada.'; return; }
-  const blob = new Blob(chunks, { type: mime || 'video/webm' }), url = URL.createObjectURL(blob);
-  const idx = S.clips.indexOf(c) + 1, fname = `chispa-clip-${idx}.${ext}`;
-  const box = ctl('result'); box.innerHTML = ''; const v = document.createElement('video'); v.src = url; v.controls = true; v.playsInline = true;
-  const a = document.createElement('a'); a.className = 'btn primary'; a.href = url; a.download = fname; a.textContent = `Descargar ${fname} (${(blob.size / 1048576).toFixed(1)} MB)`;
-  box.append(v, a); box.hidden = false; msg.textContent = ext === 'webm' ? 'Listo. Formato WebM (YouTube lo acepta; para Instagram conviértelo a MP4).' : 'Listo.';
-  a.click();
+  } finally {
+    video.pause(); S.gain.gain.value = 1;
+    if (rec.state !== 'inactive') { rec.stop(); await stopped; }
+  }
+  return S.cancel || !chunks.length ? null : new Blob(chunks, { type: mime || 'video/webm' });
+}
+
+async function exportClips(list) {
+  if (!list.length || S.exporting || S.busy) return;
+  if (!window.MediaRecorder) { toast('Tu navegador no soporta exportación. Usa Chrome, Edge o Firefox.'); return; }
+  const W = +ctl('selRes').value, msg = ctl('expMsg'), box = ctl('result');
+  pause(); ensureAudio(); S.exporting = true; S.cancel = false; step(4);
+  ctl('btnExport').hidden = ctl('btnExportAll').hidden = true; ctl('btnCancel').hidden = false; ctl('expProg').hidden = false;
+  box.hidden = true; box.innerHTML = '';
+  let done = 0, ext = '', error = '';
+  try {
+    for (const c of list) {
+      msg.textContent = `Grabando ${done + 1} de ${list.length}… mantén esta pestaña visible.`;
+      const blob = await recordClip(c, W);
+      if (!blob) break;
+      ext = PB.addResult(box, blob, `chispa-clip-${S.clips.indexOf(c) + 1}`); done++;
+    }
+  } catch (err) { error = err.message; }
+  S.exporting = false; ctl('btnExport').hidden = ctl('btnExportAll').hidden = false; ctl('btnCancel').hidden = true; ctl('expProg').hidden = true;
+  msg.textContent = error ? 'Error: ' + error : done < list.length ? `Exportación cancelada (${done} de ${list.length} listos).` :
+    ext === 'webm' ? 'Listo. Formato WebM (YouTube lo acepta; para Instagram conviértelo a MP4).' : 'Listo.';
+}
+ctl('btnExport').onclick = () => { if (S.cur) exportClips([S.cur]); };
+ctl('btnExportAll').onclick = () => exportClips([...S.clips]);
+
+/* ---------- Subtítulos automáticos ---------- */
+let asrWorker;
+async function clipAudio(c) {
+  if (S.blob.size > 600e6 || S.dur > 5400) throw new Error('video demasiado grande para transcribir en el navegador');
+  const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+  const buf = await new OAC(1, 16000, 16000).decodeAudioData(await S.blob.arrayBuffer());
+  const a = Math.floor(c.start * buf.sampleRate), b = Math.min(buf.length, Math.ceil(c.end * buf.sampleRate));
+  const out = new Float32Array(Math.max(0, b - a));
+  for (let ch = 0; ch < buf.numberOfChannels; ch++) { const d = buf.getChannelData(ch); for (let i = 0; i < out.length; i++) out[i] += d[a + i] / buf.numberOfChannels; }
+  return out;
+}
+
+/* Agrupa palabras en frases cortas, conservando el inicio de cada una. */
+function groupWords(words, c) {
+  const caps = []; let g = null;
+  for (const w of words) {
+    const text = w.text.trim(); if (!text || w.timestamp[0] == null) continue;
+    const s = clamp(c.start + w.timestamp[0], c.start, c.end), e = clamp(c.start + (w.timestamp[1] ?? w.timestamp[0] + 0.4), s, c.end);
+    if (!g || g.times.length >= 4 || s - g.end > 0.6 || /[.!?]$/.test(g.text)) caps.push(g = { start: s, end: e, text, times: [s] });
+    else { g.text += ' ' + text; g.end = e; g.times.push(s); }
+  }
+  return caps;
+}
+
+ctl('btnAuto').onclick = async () => {
+  const c = S.cur; if (!c || S.busy || S.exporting) return;
+  if (c.captions.length && !confirm('Esto reemplaza los subtítulos actuales de este clip. ¿Continuar?')) return;
+  const msg = ctl('autoMsg'), btn = ctl('btnAuto');
+  S.busy = true; btn.disabled = true; pause();
+  try {
+    msg.textContent = 'Extrayendo audio…';
+    const audio = await clipAudio(c);
+    msg.textContent = 'Preparando el modelo (la primera vez se descarga)…';
+    if (!asrWorker) asrWorker = new Worker('asr-worker.js', { type: 'module' });
+    const words = await new Promise((ok, ko) => {
+      asrWorker.onmessage = ({ data }) => {
+        if (data.type === 'load') msg.textContent = `Descargando modelo… ${Math.round(data.pct)} %`;
+        else if (data.type === 'run') msg.textContent = 'Transcribiendo…';
+        else if (data.type === 'done') ok(data.words);
+        else ko(new Error(data.message));
+      };
+      asrWorker.onerror = () => ko(new Error('no se pudo cargar el transcriptor; revisa tu conexión'));
+      asrWorker.postMessage({ audio }, [audio.buffer]);
+    });
+    const caps = groupWords(words, c);
+    if (caps.length) { c.captions = caps; if (S.cur === c) renderCaps(); msg.textContent = `${caps.length} subtítulos creados. Revisa nombres y ortografía.`; }
+    else msg.textContent = 'No se detectó voz en este clip.';
+  } catch (err) {
+    if (asrWorker) { asrWorker.terminate(); asrWorker = null; }
+    msg.textContent = 'No se pudo transcribir: ' + err.message;
+  }
+  S.busy = false; btn.disabled = !S.cur;
 };
 
 window.addEventListener('beforeunload', e => { if (S.exporting) { e.preventDefault(); e.returnValue = ''; } });
+PB.bindBrand();
 setEditorEnabled(false);
 })();

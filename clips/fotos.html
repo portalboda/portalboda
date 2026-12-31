@@ -1,0 +1,50 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Chispa — Reel con fotos</title>
+<meta name="robots" content="noindex">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header class="top">
+  <div class="brand"><b>Chispa</b><span>reel con fotos</span></div>
+  <a class="btn small" href="index.html">← Clips de video</a>
+</header>
+<main class="photos">
+  <aside class="col">
+    <div class="card">
+      <h2>Fotos y música</h2>
+      <label>Fotos (en orden)<input id="photos" type="file" accept="image/*" multiple></label>
+      <label>Música (opcional)<input id="music" type="file" accept="audio/*"></label>
+      <label>Ritmo
+        <select id="pace"><option value="1.2">Rápido (~1,2 s)</option><option value="2" selected>Medio (~2 s)</option><option value="3">Pausado (~3 s)</option></select>
+      </label>
+      <p class="muted small-t">Con música, los cortes se ajustan a los golpes. Usa música que tengas derecho a publicar.</p>
+    </div>
+    <div class="card" id="brandCard">
+      <h2>Sello de la boda</h2>
+      <label>Nombres<input id="brandNames" type="text" maxlength="40" placeholder="Ej: Camila &amp; Diego"></label>
+      <label>Fecha o lugar<input id="brandDate" type="text" maxlength="40" placeholder="Ej: 14 de marzo · Algarrobo"></label>
+      <label class="chk"><input id="brandLogo" type="checkbox" checked> Logo PortalBoda</label>
+    </div>
+    <div class="card">
+      <h2>Exportar</h2>
+      <button id="btnExport" class="btn primary wide" type="button" disabled>Exportar reel</button>
+      <button id="btnCancel" class="btn wide" type="button" hidden>Cancelar</button>
+      <div id="expProg" class="prog" hidden><i id="expBar"></i></div>
+      <p id="msg" class="muted small-t" role="status">Elige tus fotos para empezar.</p>
+      <div id="result" class="result" hidden></div>
+    </div>
+  </aside>
+  <section class="col">
+    <div class="stage"><canvas id="preview" width="540" height="960"></canvas></div>
+    <div class="transport"><button id="btnPlay" class="btn primary" type="button" disabled>▶ Reproducir</button><span id="timeLbl" class="mono">0 s</span></div>
+  </section>
+</main>
+<script src="common.js"></script>
+<script src="fotos.js"></script>
+</body>
+</html>

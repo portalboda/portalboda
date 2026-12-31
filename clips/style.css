@@ -112,3 +112,10 @@ summary{cursor:pointer;color:var(--mute);font-size:13px}
   .steps{display:none}
   .url{flex-direction:column}
 }
+
+/* Reel con fotos */
+.alt{color:var(--mute);display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+a.btn{text-decoration:none;display:inline-block}
+.photos{display:grid;grid-template-columns:340px 1fr;gap:16px;max-width:860px;align-items:start}
+input[type=file]{width:100%;color:var(--bone)}
+@media (max-width:700px){.photos{grid-template-columns:1fr}}

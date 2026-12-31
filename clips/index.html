@@ -42,6 +42,7 @@
       <button id="btnUrl" class="btn" type="button">Cargar enlace</button>
     </div>
     <p id="loadMsg" class="msg" role="status"></p>
+    <p class="alt">¿Solo tienes fotos? <a class="btn" href="fotos.html">Crear reel con fotos y música</a></p>
   </section>
 
   <!-- ESPACIO DE TRABAJO -->
@@ -130,6 +131,8 @@
           </label>
         </div>
         <label>Tamaño<input id="capSize" type="range" min="32" max="90" value="56"></label>
+        <button id="btnAuto" class="btn primary wide" type="button">Subtítulos automáticos</button>
+        <p id="autoMsg" class="muted small-t" role="status">En español. El audio no sale de tu equipo.</p>
         <div id="capList" class="caplist"><p class="muted small-t">Sin subtítulos.</p></div>
         <details>
           <summary>Importar o pegar texto</summary>
@@ -140,12 +143,20 @@
         </details>
       </div>
 
+      <div class="card" id="brandCard">
+        <h2>Sello de la boda</h2>
+        <label>Nombres<input id="brandNames" type="text" maxlength="40" placeholder="Ej: Camila &amp; Diego"></label>
+        <label>Fecha o lugar<input id="brandDate" type="text" maxlength="40" placeholder="Ej: 14 de marzo · Algarrobo"></label>
+        <label class="chk"><input id="brandLogo" type="checkbox" checked> Logo PortalBoda</label>
+      </div>
+
       <div class="card">
         <h2>Exportar</h2>
         <label>Calidad
           <select id="selRes"><option value="720">720×1280 (rápido)</option><option value="1080">1080×1920 (máxima)</option></select>
         </label>
         <button id="btnExport" class="btn primary wide" type="button" disabled>Exportar clip</button>
+        <button id="btnExportAll" class="btn wide" type="button" disabled>Exportar todos los clips</button>
         <button id="btnCancel" class="btn wide" type="button" hidden>Cancelar</button>
         <div id="expProg" class="prog" hidden><i id="expBar"></i></div>
         <p id="expMsg" class="muted small-t">Se graba en tiempo real: la duración del clip es lo que tarda. Mantén esta pestaña visible.</p>
@@ -158,6 +169,7 @@
 <video id="video" playsinline preload="auto" style="position:fixed;left:-9999px;width:2px;height:2px"></video>
 <div id="toast" class="toast" role="status" aria-live="polite"></div>
 
+<script src="common.js"></script>
 <script src="app.js"></script>
 </body>
 </html>
