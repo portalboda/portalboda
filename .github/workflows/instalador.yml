@@ -1,0 +1,33 @@
+name: Instalador Windows de Reel Auto
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**']
+    paths: ['desktop/**', 'clips/**', '.github/workflows/instalador.yml']
+permissions:
+  contents: read
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund
+      - name: FFmpeg (compilación LGPL)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-lgpl.zip -OutFile ff.zip
+          Expand-Archive ff.zip ff
+          New-Item -ItemType Directory -Force bin | Out-Null
+          Copy-Item ff/*/bin/ffmpeg.exe, ff/*/bin/ffprobe.exe bin
+          Copy-Item ff/*/LICENSE.txt bin/FFMPEG-LICENSE.txt
+      - run: npm run dist
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ReelAuto-Windows
+          path: desktop/dist/*.exe

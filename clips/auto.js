@@ -2,6 +2,7 @@
 /* Montaje automático: sincroniza cámaras por audio, puntúa tomas, encuadra, monta y renderiza. */
 (() => {
 const $ = s => document.querySelector(s);
+const D = window.reelDesktop; // programa de escritorio: FFmpeg hace el trabajo pesado
 const cvs = $('#preview'), pctx = cvs.getContext('2d'), msg = $('#msg');
 const HZ = 100, STEP = 1, FPS_GAP = 0.2;
 const S = { src: [], music: null, edit: [], mode: '', ac: null, run: null, busy: false, group: [], removed: [] };
@@ -65,9 +66,9 @@ function openVideo(v, url) {
   return new Promise((ok, ko) => { v.onloadeddata = () => ok(v); v.onerror = () => ko(new Error('formato no compatible')); v.src = url; v.load(); });
 }
 const W = 96, H = 54, probe = Object.assign(document.createElement('canvas'), { width: W, height: H }).getContext('2d', { willReadFrequently: true });
-function grab(v) {
-  probe.drawImage(v, 0, 0, W, H);
-  const d = probe.getImageData(0, 0, W, H).data, g = new Float32Array(W * H);
+const grab = v => { probe.drawImage(v, 0, 0, W, H); return gray(probe.getImageData(0, 0, W, H).data); };
+function gray(d) {
+  const g = new Float32Array(W * H);
   for (let i = 0; i < g.length; i++) g[i] = d[i * 4] * .3 + d[i * 4 + 1] * .59 + d[i * 4 + 2] * .11;
   return { d, g };
 }
@@ -86,7 +87,30 @@ function measure(a, b) {
   return { sharp: sharp / n, expo: Math.max(0, 1 - Math.abs(light / n - 118) / 118 - clip / n), stable: Math.max(0, 1 - move / n / 25), skin: Math.min(1, skin / n * 6), cx: wsum ? wx / wsum / W : .5 };
 }
 
+const pcmBuffer = async id => {
+  const u8 = await D.pcm(id), data = new Float32Array(u8.buffer, u8.byteOffset, u8.byteLength >> 2);
+  const buf = S.ac.createBuffer(1, Math.max(1, data.length), 8000); buf.copyToChannel(data, 0); return buf;
+};
+
+async function analyzeNative(file, idx, total) {
+  const info = await D.add(file), label = `Analizando ${idx + 1}/${total}: ${file.name}`;
+  if (!info.video || !info.dur) throw new Error('sin duración o sin imagen');
+  const src = { name: file.name, date: file.lastModified, dur: info.dur, id: info.id, hasAudio: info.audio, shots: [], audio: null, env: null, off: null };
+  say(label);
+  D.onProgress(p => say(`${label} · ${Math.round(p * 100)} %`));
+  src.shots = (await D.frames(info.id, info.dur, W, H)).map(s => ({ t: s.t, ...measure(gray(s.a), gray(s.b)) }));
+  if (!src.shots.length) throw new Error('es demasiado corto');
+  if (info.audio) { src.audio = await pcmBuffer(info.id); src.env = envelope(src.audio); }
+  src.url = 'reel://app/media/' + info.id;
+  const v = document.createElement('video');
+  try { await openVideo(v, src.url); if (!v.videoWidth) throw new Error(); }
+  catch (e) { say(`${label} · creando copia de vista previa…`); src.url = 'reel://app/media/' + await D.proxy(info.id); }
+  v.removeAttribute('src'); v.load();
+  return src;
+}
+
 async function analyze(file, idx, total) {
+  if (D) return analyzeNative(file, idx, total);
   const v = document.createElement('video'); v.muted = true; v.playsInline = true; v.preload = 'auto';
   const url = URL.createObjectURL(file);
   await openVideo(v, url);
@@ -185,7 +209,12 @@ async function make() {
       try { S.src.push(await analyze(files[i], i, files.length)); } catch (e) { problems.push(`${files[i].name}: ${e.message}`); }
     }
     if (!S.src.length) throw new Error('ningún video se pudo abrir');
-    if (music) { try { S.music = await S.ac.decodeAudioData(await music.arrayBuffer()); } catch (e) { problems.push('no se pudo leer la música'); } }
+    if (music) {
+      try {
+        if (D) { S.musicId = (await D.add(music)).id; S.music = await pcmBuffer(S.musicId); }
+        else S.music = await S.ac.decodeAudioData(await music.arrayBuffer());
+      } catch (e) { problems.push('no se pudo leer la música'); }
+    }
     const sharps = S.src.flatMap(s => s.shots.map(x => x.sharp)).sort((a, b) => a - b);
     S.sharpRef = sharps[Math.floor((sharps.length - 1) * .9)] || 1;
 
@@ -302,6 +331,28 @@ async function play(x, record) {
   return blob;
 }
 
+/* Render nativo: MP4 desde los archivos originales. */
+async function renderNative() {
+  const x = Object.assign(document.createElement('canvas'), { width: 1080, height: 1920 }).getContext('2d');
+  await document.fonts.ready; PB.drawBrand(x, 1080, 1920);
+  const brand = await new Promise(r => x.canvas.toBlob(async b => r(new Uint8Array(await b.arrayBuffer())), 'image/png'));
+  D.onProgress(p => { $('#expBar').style.width = p * 100 + '%'; });
+  $('#expBar').style.width = '0%';
+  return D.render({
+    brand, music: S.music ? S.musicId : null,
+    cuts: S.edit.map(c => {
+      const o = current(c);
+      return { id: o.src.id, in: o.in, len: c.len, cx: o.cx, hasAudio: o.src.hasAudio, audio: c.audio ? { id: S.group[0].id, at: c.audio.at } : null };
+    })
+  });
+}
+
+/* El cerebro aprende solo de reels que se renderizaron. */
+function approve() {
+  CEREBRO.learn(S.edit, S.removed, +$('#pace').value, +$('#len').value);
+  S.removed = []; S.edit.forEach(c => { c.k0 = c.k; c.options.forEach(o => o.shift = 0); }); brainInfo();
+}
+
 /* ---------- Botones ---------- */
 function lock(on) {
   S.busy = on;
@@ -318,18 +369,28 @@ $('#btnPlay').onclick = async () => {
   try { await play(pctx, false); } catch (e) { say('Error: ' + e.message); S.run = null; }
   $('#btnPlay').textContent = '▶ Reproducir'; lock(false); renderCuts(); showFirst();
 };
-$('#btnCancel').onclick = () => S.run && S.run.cancel();
+$('#btnCancel').onclick = () => D ? D.cancel() : S.run && S.run.cancel();
+$('#logoFile').onchange = async () => { const f = $('#logoFile').files[0]; if (f) { try { await PB.setLogo(f); } catch (e) { say('No se pudo leer ese logo.'); } } };
 $('#btnExport').onclick = async () => {
   if (S.busy || !S.edit.length) return;
-  if (!window.MediaRecorder) return say('Tu navegador no soporta exportación. Usa Chrome o Edge.');
+  if (!D && !window.MediaRecorder) return say('Tu navegador no soporta exportación. Usa Chrome o Edge.');
   lock(true); $('#btnExport').hidden = true; $('#btnCancel').hidden = $('#expProg').hidden = false; $('#result').hidden = true; $('#result').innerHTML = '';
   say('Renderizando… mantén esta pestaña visible.');
   try {
-    const x = Object.assign(document.createElement('canvas'), { width: 1080, height: 1920 }).getContext('2d');
-    const blob = await play(x, true);
-    if (blob) { CEREBRO.learn(S.edit, S.removed, +$('#pace').value, +$('#len').value); S.removed = []; S.edit.forEach(c => { c.k0 = c.k; c.options.forEach(o => o.shift = 0); }); brainInfo(); const ext = PB.addResult($('#result'), blob, 'reel-auto'); say(ext === 'webm' ? 'Listo (WebM; para Instagram conviértelo a MP4).' : 'Listo (MP4).'); }
-    else say('Render cancelado.');
-  } catch (e) { say('Error: ' + e.message); S.run = null; }
+    if (D) {
+      const r = await renderNative();
+      if (r) {
+        approve(); say(`Listo: ${r.path}`);
+        const b = document.createElement('button'); b.type = 'button'; b.className = 'btn primary wide'; b.textContent = 'Abrir carpeta'; b.onclick = () => D.reveal();
+        $('#result').append(b); $('#result').hidden = false;
+      } else say('Render cancelado.');
+    } else {
+      const x = Object.assign(document.createElement('canvas'), { width: 1080, height: 1920 }).getContext('2d');
+      const blob = await play(x, true);
+      if (blob) { approve(); const ext = PB.addResult($('#result'), blob, 'reel-auto'); say(ext === 'webm' ? 'Listo (WebM; para Instagram conviértelo a MP4).' : 'Listo (MP4).'); }
+      else say('Render cancelado.');
+    }
+  } catch (e) { say(e.message === 'cancelado' ? 'Render cancelado.' : 'Error: ' + e.message); S.run = null; }
   $('#btnExport').hidden = false; $('#btnCancel').hidden = $('#expProg').hidden = true; lock(false); renderCuts();
 };
 function brainInfo() {

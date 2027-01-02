@@ -12,8 +12,20 @@ const PB = (() => {
     for (let i = 0; i < p.length; i += 4) p[i + 3] = Math.max(0, Math.min(255, (Math.max(p[i], p[i + 1], p[i + 2]) - 24) * 5));
     x.putImageData(d, 0, 0); logo = c; if (ready) ready();
   };
-  img.src = '../img/logo.png';
+  let own = null;
+  try { own = localStorage.getItem(KEY + '-logo'); } catch (e) {}
+  if (own) { const i = new Image(); i.onload = () => { logo = i; if (ready) ready(); }; i.src = own; }
+  else if (!window.reelDesktop) img.src = '../img/logo.png'; // el programa de escritorio no trae marca ajena
   let ready = null;
+
+  /* Logo propio de cada empresa (PNG con transparencia). */
+  async function setLogo(file) {
+    const bmp = await createImageBitmap(file), k = Math.min(1, 600 / Math.max(bmp.width, bmp.height));
+    const c = Object.assign(document.createElement('canvas'), { width: Math.round(bmp.width * k), height: Math.round(bmp.height * k) });
+    c.getContext('2d').drawImage(bmp, 0, 0, c.width, c.height);
+    try { localStorage.setItem(KEY + '-logo', c.toDataURL('image/png')); } catch (e) {}
+    logo = c; if (ready) ready();
+  }
   let brand = { names: '', date: '', logo: true };
   try { brand = Object.assign(brand, JSON.parse(localStorage.getItem(KEY) || '{}')); } catch (e) {}
 
@@ -36,8 +48,8 @@ const PB = (() => {
     if (names) { x.font = `600 ${Math.round(W * .05)}px "Bricolage Grotesque",Georgia,serif`; x.fillStyle = '#EDE6D3'; x.fillText(names, W / 2, H * .845, W * .86); }
     if (date) { x.font = `400 ${Math.round(W * .03)}px "Bricolage Grotesque",Georgia,serif`; x.fillStyle = '#E3A83B'; x.fillText(date, W / 2, H * .878, W * .86); }
     if (brand.logo && logo) {
-      const w = W * .14;
-      x.drawImage(logo, (W - w) / 2, H * .97 - w, w, w);
+      const k = Math.min(W * .26 / logo.width, W * .14 / logo.height), w = logo.width * k, h = logo.height * k;
+      x.drawImage(logo, (W - w) / 2, H * .97 - h, w, h);
     }
     x.restore();
   }
@@ -63,5 +75,5 @@ const PB = (() => {
     return e.map((v, i) => ({ t: i * 0.05, f: Math.max(0, v - (e[i - 1] || 0)) }));
   }
 
-  return { bindBrand, drawBrand, pickMime, addResult, beats };
+  return { setLogo, bindBrand, drawBrand, pickMime, addResult, beats };
 })();

@@ -13,8 +13,9 @@ const CEREBRO = (() => {
     return f;
   }
   let data = fresh();
-  try { data = clean(JSON.parse(localStorage.getItem(KEY))); } catch (e) {}
-  const save = () => { try { localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} };
+  const D = window.reelDesktop; // en el programa, se guarda como archivo en el PC
+  try { data = clean(JSON.parse(D ? D.brainRead() : localStorage.getItem(KEY))); } catch (e) {}
+  const save = () => { try { D ? D.brainWrite(JSON.stringify(data)) : localStorage.setItem(KEY, JSON.stringify(data)); } catch (e) {} };
 
   const score = f => KEYS.reduce((a, k) => a + data.w[k] * f[k], 0) / KEYS.reduce((a, k) => a + data.w[k], 0);
 

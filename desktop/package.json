@@ -1,0 +1,26 @@
+{
+  "name": "reel-auto",
+  "productName": "Reel Auto",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Montaje automático de reels en el PC",
+  "author": "Portal Boda SPA",
+  "license": "UNLICENSED",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "prepare-app": "node prepare.js",
+    "dist": "node prepare.js && electron-builder --win nsis --publish never"
+  },
+  "devDependencies": {
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "cl.portalboda.reelauto",
+    "files": ["main.js", "preload.js", "ffmpeg.js", "app/**"],
+    "extraResources": [{ "from": "bin", "to": "bin" }],
+    "win": { "target": "nsis" },
+    "nsis": { "oneClick": false, "allowToChangeInstallationDirectory": true }
+  }
+}
